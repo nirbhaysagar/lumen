@@ -1,0 +1,72 @@
+// LUME / LUMEN Schema (Postgres)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// --------------------------------------------------------
+// ENGINE (IMMUTABLE CORE)
+// --------------------------------------------------------
+
+model Event {
+  id        String   @id @default(uuid())
+  type      String   // "CAPTURE", "DERIVED", "SYSTEM"
+  payload   Json     // Opaque content: { "text": "..." }
+  timestamp DateTime @default(now())
+  actor     String   // "user", "ai", "system"
+
+  // Relations
+  parentDependencies EventDependency[] @relation("ParentToDependency")
+  childDependencies  EventDependency[] @relation("ChildToDependency")
+  
+  // Context Usage (Lumen)
+  contextItems       ContextItem[]
+
+  @@index([timestamp])
+}
+
+model EventDependency {
+  id            String @id @default(uuid())
+  parentEventId String
+  childEventId  String
+  reason        String
+
+  // Relations
+  parentEvent Event @relation("ParentToDependency", fields: [parentEventId], references: [id])
+  childEvent  Event @relation("ChildToDependency", fields: [childEventId], references: [id])
+
+  @@index([parentEventId])
+  @@index([childEventId])
+}
+
+// --------------------------------------------------------
+// LUMEN (CONTEXT ENGINE)
+// --------------------------------------------------------
+
+model Context {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  createdAt   DateTime @default(now())
+
+  // Relations
+  items ContextItem[]
+}
+
+model ContextItem {
+  id        String   @id @default(uuid())
+  contextId String
+  eventId   String
+  createdAt DateTime @default(now())
+
+  // Relations
+  context Context @relation(fields: [contextId], references: [id], onDelete: Cascade)
+  event   Event   @relation(fields: [eventId], references: [id], onDelete: Restrict)
+
+  @@unique([contextId, eventId]) // Prevent duplicates in same context
+}
