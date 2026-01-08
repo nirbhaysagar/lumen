@@ -15,17 +15,18 @@ datasource db {
 
 model Event {
   id        String   @id @default(uuid())
-  type      String   // "CAPTURE", "DERIVED", "SYSTEM"
-  payload   Json     // Opaque content: { "text": "..." }
+  type      String // "CAPTURE", "DERIVED", "SYSTEM"
+  payload   Json // Opaque content: { "text": "..." }
   timestamp DateTime @default(now())
-  actor     String   // "user", "ai", "system"
+  actor     String // "user", "ai", "system"
 
   // Relations
   parentDependencies EventDependency[] @relation("ParentToDependency")
   childDependencies  EventDependency[] @relation("ChildToDependency")
-  
+
   // Context Usage (Lumen)
-  contextItems       ContextItem[]
+  contextItems   ContextItem[]
+  SignalEvidence SignalEvidence[]
 
   @@index([timestamp])
 }
@@ -52,10 +53,17 @@ model Context {
   id          String   @id @default(uuid())
   name        String
   description String?
-  createdAt   DateTime @default(now())
+
+  // Phase 6: Projects
+  type        String   @default("USER") // 'USER' | 'INFERRED'
+  isPinned    Boolean  @default(false)
+  metadata    Json?    // Flexible storage for inferred reasons/meta
 
   // Relations
-  items ContextItem[]
+  items       ContextItem[]
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 }
 
 model ContextItem {
@@ -69,4 +77,31 @@ model ContextItem {
   event   Event   @relation(fields: [eventId], references: [id], onDelete: Restrict)
 
   @@unique([contextId, eventId]) // Prevent duplicates in same context
+}
+
+// --------------------------------------------------------
+// SIGNALS (PASSIVE OBSERVATION)
+// --------------------------------------------------------
+
+model Signal {
+  id          String    @id @default(uuid())
+  type        String // "REPETITION", "DRIFT", "STAGNATION"
+  contextId   String? // Optional: if signal is specific to a context
+  confidence  Float // 0.0 - 1.0
+  createdAt   DateTime  @default(now())
+  dismissedAt DateTime?
+
+  evidence SignalEvidence[]
+}
+
+model SignalEvidence {
+  id       String @id @default(uuid())
+  signalId String
+  eventId  String
+
+  signal Signal @relation(fields: [signalId], references: [id], onDelete: Cascade)
+  event  Event  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@index([signalId])
+  @@index([eventId])
 }

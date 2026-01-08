@@ -61,7 +61,7 @@ export default async function ContextDetailPage({ params }: PageProps) {
     if (!data) return <div>Context not found</div>
 
     return (
-        <main style={{ height: '100vh', display: 'flex', flexDirection: 'column' }}>
+        <main className="lume-container-wide">
             <TopBar />
             <ClientContextPage
                 context={data.context}

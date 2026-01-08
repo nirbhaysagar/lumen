@@ -10,9 +10,11 @@
     "db:push": "prisma db push"
   },
   "dependencies": {
+    "groq-sdk": "^0.37.0",
     "next": "16.1.1",
     "react": "19.2.3",
-    "react-dom": "19.2.3"
+    "react-dom": "19.2.3",
+    "react-markdown": "^10.1.0"
   },
   "devDependencies": {
     "@prisma/client": "^5.11.0",

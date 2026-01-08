@@ -24,7 +24,7 @@ export default function TopBar() {
                     color: 'var(--text-tertiary)',
                     textDecoration: 'none'
                 }}>
-                    Contexts
+                    Projects
                 </Link>
             </div>
         </header>

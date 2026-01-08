@@ -28,6 +28,7 @@ async function getRecentEvents() {
 
   return events.map(e => ({
     id: e.id,
+    type: e.type,
     payload: e.payload,
     timestamp: e.timestamp.toISOString()
   }))
@@ -37,7 +38,7 @@ export default async function Home() {
   const events = await getRecentEvents()
 
   return (
-    <main>
+    <main className="lume-container">
       <TopBar />
       <ClientHome
         initialEvents={events}

@@ -1,64 +1,58 @@
 'use client'
 
-import { useState, useRef, useEffect } from 'react'
+import { useState, KeyboardEvent } from 'react'
+import { useRouter } from 'next/navigation'
+import AudioRecorder from './AudioRecorder'
 
 interface UniversalInputProps {
     onCapture: (text: string) => Promise<void>
 }
 
 export default function UniversalInput({ onCapture }: UniversalInputProps) {
-    const [value, setValue] = useState('')
-    const textareaRef = useRef<HTMLTextAreaElement>(null)
+    const [input, setInput] = useState('')
+    const [isSaving, setIsSaving] = useState(false)
+    const router = useRouter()
 
-    // Auto-resize
-    useEffect(() => {
-        if (textareaRef.current) {
-            textareaRef.current.style.height = 'auto'
-            textareaRef.current.style.height = textareaRef.current.scrollHeight + 'px'
-        }
-    }, [value])
-
-    const handleKeyDown = async (e: React.KeyboardEvent) => {
+    const handleKeyDown = async (e: KeyboardEvent<HTMLInputElement>) => {
         if (e.key === 'Enter' && !e.shiftKey) {
             e.preventDefault()
+            const text = input.trim()
+            if (!text || isSaving) return
 
-            const textToCapture = value.trim()
-            if (!textToCapture) return
-
-            // Optimistic Clear (Principle: Zero Friction)
-            setValue('')
-
-            // Fire and forget (from UI perspective)
-            // Any error handling should be silent retry or subtle indicator, 
-            // but for MVP we assume success to keep flow.
-            await onCapture(textToCapture)
+            setIsSaving(true)
+            await onCapture(text)
+            setInput('')
+            setIsSaving(false)
         }
     }
 
+    const handleAudioUploadComplete = () => {
+        router.refresh()
+    }
+
     return (
-        <div style={{ marginBottom: '60px' }}>
-            <textarea
-                ref={textareaRef}
-                value={value}
-                onChange={(e) => setValue(e.target.value)}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <input
+                type="text"
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
                 onKeyDown={handleKeyDown}
-                placeholder="Type anything..."
+                placeholder="Capture a thought..."
+                disabled={isSaving}
                 autoFocus
                 style={{
                     width: '100%',
+                    padding: '12px 0',
                     border: 'none',
-                    resize: 'none',
+                    fontSize: '18px',
                     outline: 'none',
-                    fontSize: '18px', // Slightly larger than body
-                    fontFamily: 'inherit',
-                    color: 'var(--text-primary)',
                     background: 'transparent',
-                    padding: 0,
-                    margin: 0,
-                    minHeight: '28px',
-                    overflow: 'hidden'
+                    fontFamily: 'inherit',
+                    color: isSaving ? 'var(--text-tertiary)' : 'var(--text-primary)'
                 }}
             />
+
+            <AudioRecorder onUploadComplete={handleAudioUploadComplete} />
         </div>
     )
 }

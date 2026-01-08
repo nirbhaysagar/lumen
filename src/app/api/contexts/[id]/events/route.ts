@@ -4,10 +4,10 @@ import prisma from '@/lib/prisma'
 // GET: Reconstruct Memory (Fetch Events)
 export async function GET(
     req: NextRequest,
-    { params }: { params: { id: string } }
+    { params }: { params: Promise<{ id: string }> }
 ) {
     try {
-        const { id } = params // Context ID
+        const { id } = await params // Context ID
 
         // Verify context exists
         const context = await prisma.context.findUnique({ where: { id } })
@@ -38,10 +38,10 @@ export async function GET(
 // Mode B: Create { type, payload } (Implicit Link)
 export async function POST(
     req: NextRequest,
-    { params }: { params: { id: string } }
+    { params }: { params: Promise<{ id: string }> }
 ) {
     try {
-        const { id } = params // Context ID
+        const { id } = await (params) // Context ID
         const body = await req.json()
 
         // Verify context exists
@@ -88,6 +88,6 @@ export async function POST(
 
     } catch (error) {
         console.error('Failed to add event to context:', error)
-        return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 })
+        return NextResponse.json({ error: (error as Error).message }, { status: 500 })
     }
 }
